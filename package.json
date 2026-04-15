@@ -8,6 +8,8 @@
     "dev": "tsx server.ts",
     "build": "vite build",
     "preview": "vite preview",
+    "predeploy": "npm run build",
+    "deploy": "gh-pages -d dist",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit"
   },
@@ -44,6 +46,7 @@
     "@types/node": "^22.14.0",
     "@types/recharts": "^1.8.29",
     "autoprefixer": "^10.4.21",
+    "gh-pages": "^6.3.0",
     "tailwindcss": "^4.1.14",
     "typescript": "~5.8.2"
   }
