@@ -1,0 +1,127 @@
+{
+  "entities": {
+    "user": {
+      "title": "User",
+      "description": "System user (Admin or Inspector)",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["admin", "inspector"] },
+        "photoUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "role"]
+    },
+    "prisoner": {
+      "title": "Prisoner",
+      "description": "Prisoner record",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "registration_number": { "type": "string" },
+        "cell_id": { "type": "string" },
+        "entry_date": { "type": "string", "format": "date" },
+        "crime": { "type": "string" },
+        "status": { "type": "string", "enum": ["Ativo", "Isolamento", "Solitária", "Liberado"] },
+        "age": { "type": "number" },
+        "parents": { "type": "string" },
+        "marital_status": { "type": "string" },
+        "photo": { "type": "string" },
+        "is_recidivist": { "type": "boolean" },
+        "birth_date": { "type": "string", "format": "date" },
+        "father_name": { "type": "string" },
+        "mother_name": { "type": "string" },
+        "observations": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "registration_number", "status"]
+    },
+    "pavilion": {
+      "title": "Pavilion",
+      "description": "Prison pavilion",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name"]
+    },
+    "cell": {
+      "title": "Cell",
+      "description": "Prison cell",
+      "type": "object",
+      "properties": {
+        "number": { "type": "string" },
+        "capacity": { "type": "number" },
+        "pavilion_id": { "type": "string" },
+        "block": { "type": "string" },
+        "type": { "type": "string" },
+        "status": { "type": "string", "enum": ["Disponível", "Manutenção", "Lotada"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["number", "pavilion_id", "status"]
+    },
+    "transfer": {
+      "title": "Transfer",
+      "description": "Prisoner transfer record",
+      "type": "object",
+      "properties": {
+        "prisoner_id": { "type": "string" },
+        "prisoner_name": { "type": "string" },
+        "origin": { "type": "string" },
+        "destination_cell_id": { "type": "string" },
+        "reason": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["prisoner_id", "destination_cell_id", "date"]
+    },
+    "visit": {
+      "title": "Visit",
+      "description": "Visitor record",
+      "type": "object",
+      "properties": {
+        "prisoner_id": { "type": "string" },
+        "visitor_name": { "type": "string" },
+        "visitor_document": { "type": "string" },
+        "type": { "type": "string", "enum": ["Social", "Jurídica"] },
+        "date": { "type": "string", "format": "date" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["prisoner_id", "visitor_name", "type", "date"]
+    },
+    "incident": {
+      "title": "Incident",
+      "description": "Security incident or system alert",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "type": { "type": "string", "enum": ["capacity", "incident", "system", "security"] },
+        "severity": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+        "date": { "type": "string", "format": "date" },
+        "time": { "type": "string" },
+        "location": { "type": "string" },
+        "involved_parties": { "type": "array", "items": { "type": "string" } },
+        "status": { "type": "string", "enum": ["Aberto", "Em Andamento", "Resolvido", "Arquivado"] },
+        "inspector_id": { "type": "string" },
+        "inspector_name": { "type": "string" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "is_read": { "type": "boolean" }
+      },
+      "required": ["title", "description", "type", "severity", "date", "created_at"]
+    }
+  },
+  "firestore": {
+    "users": { "schema": "user", "description": "System users" },
+    "prisoners": { "schema": "prisoner", "description": "Prisoners records" },
+    "pavilions": { "schema": "pavilion", "description": "Prison pavilions" },
+    "cells": { "schema": "cell", "description": "Prison cells" },
+    "transfers": { "schema": "transfer", "description": "Transfer history" },
+    "visits": { "schema": "visit", "description": "Visit history" },
+    "incidents": { "schema": "incident", "description": "Incidents and alerts" }
+  }
+}

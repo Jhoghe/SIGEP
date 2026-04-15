@@ -1,0 +1,262 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Document ID: {userId}
+// Fields:
+//   - name: string (required)
+//   - email: string (required)
+//   - username: string (optional)
+//   - role: string (required, enum: ['admin', 'inspector'])
+//   - photoUrl: string (optional)
+//   - createdAt: timestamp (required)
+//
+// Collection: prisoners
+// Document ID: auto-generated
+// Fields:
+//   - name: string (required)
+//   - registration_number: string (required)
+//   - cell_id: string (optional)
+//   - cell_number: string (optional)
+//   - entry_date: string (required, format: YYYY-MM-DD)
+//   - crime: string (required)
+//   - status: string (required)
+//   - age: number (optional)
+//   - birth_date: string (optional)
+//   - father_name: string (optional)
+//   - mother_name: string (optional)
+//   - parents: string (optional)
+//   - marital_status: string (optional)
+//   - photo: string (optional)
+//   - is_recidivist: bool or number (optional)
+//   - observations: string (optional)
+//   - createdAt: timestamp (required)
+//
+// Collection: pavilions
+// Document ID: auto-generated
+// Fields:
+//   - name: string (required)
+//   - description: string (optional)
+//   - createdAt: timestamp (required)
+//
+// Collection: cells
+// Document ID: auto-generated
+// Fields:
+//   - number: string (required)
+//   - capacity: number (required)
+//   - pavilion_id: string (required)
+//   - status: string (required)
+//   - createdAt: timestamp (required)
+//
+// Collection: transfers
+// Document ID: auto-generated
+// Fields:
+//   - prisoner_id: string (required)
+//   - prisoner_name: string (required)
+//   - origin: string (required)
+//   - destination_cell_id: string (required)
+//   - reason: string (required)
+//   - date: string (required)
+//   - createdAt: timestamp (required)
+//
+// Collection: visits
+// Document ID: auto-generated
+// Fields:
+//   - visitor_id: string (optional)
+//   - visitor_name: string (required)
+//   - prisoner_id: string (required)
+//   - prisoner_name: string (required)
+//   - visit_date: string (required)
+//   - entry_time: string (required)
+//   - exit_time: string (optional)
+//   - status: string (required)
+//   - notes: string (optional)
+//   - items_brought: string (optional)
+//   - type: string (required, enum: ['Social', 'Jurídica'])
+//   - createdAt: timestamp (required)
+//
+// Collection: lawyers
+// Document ID: auto-generated
+// Fields:
+//   - name: string (required)
+//   - oab: string (required)
+//   - phone: string (optional)
+//   - email: string (optional)
+//   - prisoner_ids: list (optional)
+//   - createdAt: timestamp (required)
+//
+// Collection: visitors
+// Document ID: auto-generated
+// Fields:
+//   - name: string (required)
+//   - cpf: string (required)
+//   - relationship: string (required)
+//   - phone: string (optional)
+//   - status: string (required)
+//   - prisoner_id: string (required)
+//   - prisoner_name: string (required)
+//   - createdAt: timestamp (required)
+//
+// Collection: incidents
+// Document ID: auto-generated
+// Fields:
+//   - title: string (required, max 100)
+//   - description: string (required, max 5000)
+//   - type: string (required, enum: ['capacity', 'incident', 'system', 'security'])
+//   - severity: string (required, enum: ['low', 'medium', 'high', 'critical'])
+//   - date: string (required, YYYY-MM-DD)
+//   - time: string (optional)
+//   - location: string (optional)
+//   - involved_parties: list of strings (optional)
+//   - status: string (optional, enum: ['Aberto', 'Em Andamento', 'Resolvido', 'Arquivado'])
+//   - inspector_id: string (optional)
+//   - inspector_name: string (optional)
+//   - created_at: timestamp (required)
+//   - is_read: bool (optional)
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (
+          request.auth.token.email == "jorgerodriguesmartins130@gmail.com" ||
+          (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+        );
+    }
+
+    function isInspector() {
+      return isAuthenticated() &&
+        (
+          isAdmin() ||
+          (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'inspector')
+        );
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string && (email == "" || email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"));
+    }
+
+    function isValidIncident(data) {
+      let requiredFields = ['title', 'description', 'type', 'severity', 'date', 'created_at'];
+      let allowedFields = requiredFields.concat(['time', 'location', 'involved_parties', 'status', 'inspector_id', 'inspector_name', 'is_read', 'updatedAt']);
+      
+      return data.keys().hasAll(requiredFields) &&
+             data.keys().hasOnly(allowedFields) &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 100 &&
+             data.description is string && data.description.size() > 0 && data.description.size() <= 5000 &&
+             data.type in ['capacity', 'incident', 'system', 'security'] &&
+             data.severity in ['low', 'medium', 'high', 'critical'] &&
+             data.date is string && data.date.matches("^\\d{4}-\\d{2}-\\d{2}$") &&
+             (!('status' in data) || data.status in ['Aberto', 'Em Andamento', 'Resolvido', 'Arquivado']) &&
+             (!('involved_parties' in data) || data.involved_parties is list) &&
+             data.created_at is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    // Super Admin Rule for the Owner
+    match /{document=**} {
+      allow read, write: if isAuthenticated() && request.auth.token.email == "jorgerodriguesmartins130@gmail.com";
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated() && 
+                    (
+                      (isOwner(userId) && request.resource.data.role == 'inspector') || 
+                      (request.auth.token.email == "jorgerodriguesmartins130@gmail.com" && request.resource.data.role == 'admin')
+                    );
+      allow update: if isAuthenticated() && 
+                    (
+                      (isOwner(userId) && request.resource.data.role == resource.data.role) || 
+                      isAdmin()
+                    );
+      allow delete: if isAdmin();
+    }
+
+    match /prisoners/{prisonerId} {
+      allow read: if isInspector();
+      allow create: if isInspector();
+      allow update: if isInspector();
+      allow delete: if isAdmin();
+    }
+
+    match /pavilions/{pavilionId} {
+      allow read: if isInspector();
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    match /cells/{cellId} {
+      allow read: if isInspector();
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    match /transfers/{transferId} {
+      allow read: if isInspector();
+      allow create: if isInspector();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    match /visits/{visitId} {
+      allow read: if isInspector();
+      allow create: if isInspector();
+      allow update: if isInspector();
+      allow delete: if isAdmin();
+    }
+
+    match /lawyers/{lawyerId} {
+      allow read: if isInspector();
+      allow create: if isInspector();
+      allow update: if isInspector();
+      allow delete: if isAdmin();
+    }
+
+    match /visitors/{visitorId} {
+      allow read: if isInspector();
+      allow create: if isInspector();
+      allow update: if isInspector();
+      allow delete: if isAdmin();
+    }
+
+    match /incidents/{incidentId} {
+      allow read: if isInspector();
+      allow create: if isInspector() && isValidIncident(request.resource.data);
+      allow update: if isInspector() && isValidIncident(request.resource.data) && 
+                    request.resource.data.created_at == resource.data.created_at;
+      allow delete: if isAdmin();
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
